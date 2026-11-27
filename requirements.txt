@@ -3,6 +3,3 @@ gradio<6
 requests
 pytz
 pyyaml
-markdownify
-duckduckgo_search
-pandas

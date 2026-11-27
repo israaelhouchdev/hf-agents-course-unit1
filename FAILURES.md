@@ -56,5 +56,5 @@ Model: `qwen2.5-coder:7b` via Ollama, smolagents 1.13.0, `max_steps=6`.
 
 - **Actual:** the final answer contained the tool's instruction text: "…Tell the user the city does not exist…"
 - **Cause:** the model passed the tool's error message straight to `final_answer`.
-- **Fix:** split errors into `error` (for the user) and `hint` (for the agent), and told the model in the docstring to explain errors in its own words.
+- **Fix:** split errors into `error` (what went wrong) and `hint` (instruction for the agent), applied to every error the tool returns, and told the model in the docstring to explain errors in its own words.
 - **Status:** not yet re-tested.

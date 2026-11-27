@@ -36,10 +36,11 @@ The LLM only writes text; the framework executes. Tool docstrings are injected i
 - **New tool `get_current_weather`:**
   - two chained external API calls, with timeouts
   - returns a `dict` (not a sentence), so the code agent can compute with it without fragile parsing
-  - failures return `{"error": ...}` instead of raising; an unknown city also gets a `"hint"` key, keeping the instruction for the agent apart from the message for the user
+  - failures return `{"error": ..., "hint": ...}` instead of raising: `error` says what went wrong, `hint` tells the agent what to do, so instructions for the agent stay out of the user's answer
 - **Larger context window:** `num_ctx=8192` for Ollama, so the long system prompt plus memory fits
 - **Dependencies fixed:** `smolagents[litellm]` (needed for `LiteLLMModel`), plus `pytz` and `pyyaml`, which `app.py` imports but the template did not list
-- **Cleanup:** removed the template's unused Hub image-generation tool (it downloaded remote code at startup) and unused imports
+- **Local-only UI:** `Gradio_UI.py` launches with `share=False` (the template opened a public `gradio.live` link)
+- **Cleanup:** removed the template's unused Hub image-generation tool (it downloaded remote code at startup), unused imports, unused tools (`web_search.py`, `visit_webpage.py`), the stale `agent.json`, and unused dependencies
 - **Two template bugs fixed** (see below)
 - **Two system-prompt rules added** to `prompts.yaml` against failures I observed (rules 11 and 12)
 
@@ -69,7 +70,7 @@ pip install -r requirements.txt   # or requirements-lock.txt for the exact versi
 python app.py
 ```
 
-Open the local URL printed in the terminal (by default http://127.0.0.1:7860). Note: the template's `Gradio_UI.py` launches with `share=True`, so Gradio also tries to create a temporary public `gradio.live` link to your agent. `app.py` uses `verbosity_level=2`, so the terminal shows the model's full Thought and code at each step.
+Open the local URL printed in the terminal (by default http://127.0.0.1:7860). `app.py` uses `verbosity_level=2`, so the terminal shows the model's full Thought and code at each step.
 
 ## Project structure
 
@@ -79,7 +80,6 @@ Open the local URL printed in the terminal (by default http://127.0.0.1:7860). N
 | `prompts.yaml` | System prompt and prompt templates (with my rules 11–12 and the `final_answer` section) |
 | `Gradio_UI.py` | Chat UI, from the template |
 | `tools/final_answer.py` | `final_answer` tool |
-| `tools/web_search.py`, `tools/visit_webpage.py`, `agent.json` | From the template, not used by this agent |
 | `FAILURES.md` | Failure log |
 
 ## Key lessons
@@ -88,6 +88,10 @@ Open the local URL printed in the terminal (by default http://127.0.0.1:7860). N
 2. Write tool error messages for the LLM: what failed, and what to do next.
 3. For code agents, return structured data.
 4. Prompts are requests, not guarantees: test behavior repeatedly, not once.
+
+## License
+
+[MIT](LICENSE) for my changes. Files from the course template remain credited to their original authors.
 
 ## Credits
 

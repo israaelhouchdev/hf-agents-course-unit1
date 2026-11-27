@@ -25,7 +25,7 @@ def get_current_weather(city: str) -> dict:
         response = requests.get(url, params=params, timeout=10)
 
         if response.status_code != 200:
-            return {"error": f"Geocoding service returned status {response.status_code}. Tell the user weather data is currently unavailable."}
+            return {"error": f"Geocoding service returned status {response.status_code}.", "hint": "Tell the user weather data is currently unavailable."}
         data = response.json()
         if "results" not in data or len(data["results"]) == 0:
             return {
@@ -46,10 +46,10 @@ def get_current_weather(city: str) -> dict:
         weather_response = requests.get(weather_url, params=weather_params, timeout=10)
 
         if weather_response.status_code != 200:
-            return {"error": f"Weather service returned status {weather_response.status_code}. Tell the user weather data is currently unavailable."}
+            return {"error": f"Weather service returned status {weather_response.status_code}.", "hint": "Tell the user weather data is currently unavailable."}
         weather_data = weather_response.json()
         if "current" not in weather_data or "temperature_2m" not in weather_data["current"]:
-            return {"error": f"No temperature data available for '{city}'. Tell the user."}
+            return {"error": f"No temperature data available for '{city}'.", "hint": "Tell the user no temperature data is available for this city."}
 
         current = weather_data["current"]
         return {
@@ -60,7 +60,7 @@ def get_current_weather(city: str) -> dict:
         }
 
     except requests.exceptions.RequestException as e:
-        return {"error": f"Could not reach the weather service ({type(e).__name__}). Tell the user weather data is currently unavailable."}
+        return {"error": f"Could not reach the weather service ({type(e).__name__}).", "hint": "Tell the user weather data is currently unavailable."}
 
 @tool
 def get_current_time_in_timezone(timezone: str) -> str:
