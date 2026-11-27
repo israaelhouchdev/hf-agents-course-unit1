@@ -1,4 +1,4 @@
-from smolagents import CodeAgent,DuckDuckGoSearchTool, HfApiModel,load_tool,tool
+from smolagents import CodeAgent, LiteLLMModel, tool
 import datetime
 import requests
 import pytz
@@ -7,16 +7,60 @@ from tools.final_answer import FinalAnswerTool
 
 from Gradio_UI import GradioUI
 
-# Below is an example of a tool that does nothing. Amaze us with your creativity !
 @tool
-def my_custom_tool(arg1:str, arg2:int)-> str: #it's import to specify the return type
-    #Keep this format for the description / args / args description but feel free to modify the tool
-    """A tool that does nothing yet 
+def get_current_weather(city: str) -> dict:
+    """Gets the current weather (temperature, wind speed) for a city.
+    Use this when the user asks about current weather or temperature somewhere.
+    ALWAYS call this tool with the exact city name the user gave, even if it looks invalid:
+    the tool itself reports if the city does not exist. Never replace it with another city.
+    Returns a dict like {"city": "Tunis", "country": "Tunisia", "temperature_c": 13.6, "wind_kmh": 12.3},
+    or {"error": "...", "hint": "..."} if something failed. Always check for the "error" key first.
+    If there is an error, explain it to the user in your own words; never copy the hint to the user.
     Args:
-        arg1: the first argument
-        arg2: the second argument
+        city: The city name in English, e.g. 'Tunis' or 'Paris'. Add the country if ambiguous, e.g. 'Paris, France'.
     """
-    return "What magic will you build ?"
+    try:
+        url = "https://geocoding-api.open-meteo.com/v1/search"
+        params = {"name": city, "count": 1}
+        response = requests.get(url, params=params, timeout=10)
+
+        if response.status_code != 200:
+            return {"error": f"Geocoding service returned status {response.status_code}. Tell the user weather data is currently unavailable."}
+        data = response.json()
+        if "results" not in data or len(data["results"]) == 0:
+            return {
+                "error": f"City '{city}' not found.",
+                "hint": "Ask the user to check the spelling or add the country, e.g. 'Paris, France'.",
+            }
+
+        place = data["results"][0]
+        latitude = place["latitude"]
+        longitude = place["longitude"]
+
+        weather_url = "https://api.open-meteo.com/v1/forecast"
+        weather_params = {
+            "latitude": latitude,
+            "longitude": longitude,
+            "current": "temperature_2m,wind_speed_10m,weather_code",
+        }
+        weather_response = requests.get(weather_url, params=weather_params, timeout=10)
+
+        if weather_response.status_code != 200:
+            return {"error": f"Weather service returned status {weather_response.status_code}. Tell the user weather data is currently unavailable."}
+        weather_data = weather_response.json()
+        if "current" not in weather_data or "temperature_2m" not in weather_data["current"]:
+            return {"error": f"No temperature data available for '{city}'. Tell the user."}
+
+        current = weather_data["current"]
+        return {
+            "city": place.get("name", city),
+            "country": place.get("country", "unknown"),
+            "temperature_c": current["temperature_2m"],
+            "wind_kmh": current.get("wind_speed_10m"),
+        }
+
+    except requests.exceptions.RequestException as e:
+        return {"error": f"Could not reach the weather service ({type(e).__name__}). Tell the user weather data is currently unavailable."}
 
 @tool
 def get_current_time_in_timezone(timezone: str) -> str:
@@ -36,28 +80,21 @@ def get_current_time_in_timezone(timezone: str) -> str:
 
 final_answer = FinalAnswerTool()
 
-# If the agent does not answer, the model is overloaded, please use another model or the following Hugging Face Endpoint that also contains qwen2.5 coder:
-# model_id='https://pflgm2locj2t89co.us-east-1.aws.endpoints.huggingface.cloud' 
-
-model = HfApiModel(
-max_tokens=2096,
-temperature=0.5,
-model_id='Qwen/Qwen2.5-Coder-32B-Instruct',# it is possible that this model may be overloaded
-custom_role_conversions=None,
+model = LiteLLMModel(
+    model_id="ollama_chat/qwen2.5-coder:7b",
+    api_base="http://localhost:11434",
+    num_ctx=8192,
 )
 
-
-# Import tool from Hub
-image_generation_tool = load_tool("agents-course/text-to-image", trust_remote_code=True)
 
 with open("prompts.yaml", 'r') as stream:
     prompt_templates = yaml.safe_load(stream)
     
 agent = CodeAgent(
     model=model,
-    tools=[final_answer], ## add your tools here (don't remove final answer)
+    tools=[final_answer, get_current_time_in_timezone, get_current_weather], ## add your tools here (don't remove final answer)
     max_steps=6,
-    verbosity_level=1,
+    verbosity_level=2,
     grammar=None,
     planning_interval=None,
     name=None,

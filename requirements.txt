@@ -1,5 +1,8 @@
-markdownify
-smolagents==1.13.0
+smolagents[litellm]==1.13.0
+gradio<6
 requests
+pytz
+pyyaml
+markdownify
 duckduckgo_search
 pandas
