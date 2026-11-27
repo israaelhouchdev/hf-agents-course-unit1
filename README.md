@@ -36,7 +36,7 @@ The LLM only writes text; the framework executes. Tool docstrings are injected i
 - **New tool `get_current_weather`:**
   - two chained external API calls, with timeouts
   - returns a `dict` (not a sentence), so the code agent can compute with it without fragile parsing
-  - failures return `{"error": ..., "hint": ...}` instead of raising: `error` says what went wrong, `hint` tells the agent what to do, so instructions for the agent stay out of the user's answer
+  - failures return `{"error": ..., "hint": ...}` instead of raising: `error` says what went wrong, `hint` is a separate instruction for the agent, not meant for the user
 - **Larger context window:** `num_ctx=8192` for Ollama, so the long system prompt plus memory fits
 - **Dependencies fixed:** `smolagents[litellm]` (needed for `LiteLLMModel`), plus `pytz` and `pyyaml`, which `app.py` imports but the template did not list
 - **Local-only UI:** `Gradio_UI.py` launches with `share=False` (the template opened a public `gradio.live` link)
